@@ -14,6 +14,8 @@ import AnalystAdminVerifications from './analysts/AnalystAdminVerifications';
 import AnalystAdminAudit from './analysts/AnalystAdminAudit';
 
 import AnalystAdminCreateForm from './analysts/AnalystAdminCreateForm';
+import AnalystAdminVoids from './analysts/AnalystAdminVoids';
+import AnalystAdminNotice from './analysts/AnalystAdminNotice';
 import AvatarUpload from '../../AvatarUpload';
 
 import {
@@ -39,6 +41,10 @@ const BASE_TABS = [
   { id: 'analysts', label: 'Analistas' },
 
   { id: 'verifications', label: 'Verificación' },
+
+  { id: 'voids', label: 'Anulaciones' },
+
+  { id: 'notice', label: 'Aviso suscriptores' },
 
   { id: 'audit', label: 'Auditoría', mainAdminOnly: true },
 
@@ -346,6 +352,10 @@ export default function AnalistasModule() {
       ) : null}
 
 
+
+      {tab === 'voids' ? <AnalystAdminVoids /> : null}
+
+      {tab === 'notice' ? <AnalystAdminNotice /> : null}
 
       {tab === 'audit' && isMainAdmin ? <AnalystAdminAudit /> : null}
 

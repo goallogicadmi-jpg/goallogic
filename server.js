@@ -7,6 +7,9 @@ const path = require('path');
 const axios = require('axios');
 const helmet = require('helmet');
 require('dotenv').config();
+if (String(process.env.GOALLOGIC_RUNTIME || '').trim() === 'development') {
+  require('./utils/labSafety').assertSafeLabWriteEnvironment();
+}
 const {
   getCompetitionById,
   getCompetitionsByDomain,
@@ -283,19 +286,23 @@ async function connectToMongoDB() {
             const { registerMongoMonitoring } = require('./utils/mongoMonitor');
             registerMongoMonitoring();
 
+            if (String(process.env.DISABLE_WORKERS || '').trim() !== 'true') {
             const { startCommunityPostCleanup } = require('./jobs/communityPostCleanup');
             startCommunityPostCleanup();
             const { startMessageCampaignWorker } = require('./jobs/messageCampaignWorker');
             startMessageCampaignWorker();
             const { startTrialExpirationWorker } = require('./jobs/trialExpirationWorker');
             startTrialExpirationWorker();
+            }
             
             // Crear administrador principal por defecto
+            if (String(process.env.DISABLE_CREATE_MAIN_ADMIN || '').trim() !== 'true') {
             try {
                 const createMainAdmin = require('./scripts/createMainAdmin.js');
                 await createMainAdmin();
             } catch (adminError) {
                 console.warn('⚠️ Error creando administrador principal:', adminError.message);
+            }
             }
         } catch (mongooseError) {
             logger.critical('mongoose_connect_failed', { message: mongooseError.message });
@@ -2859,8 +2866,14 @@ const familyAdminRoutes = require('./routes/familyAdmin.js');
 app.use('/api/admin/family', familyAdminRoutes);
 const analystAdminRoutes = require('./routes/analystAdmin.js');
 app.use('/api/admin', analystAdminRoutes);
+const analystNoticeAdminRoutes = require('./routes/analystNoticeAdmin.js');
+app.use('/api/admin', analystNoticeAdminRoutes);
+const analystPickAdminRoutes = require('./routes/analystPickAdmin.js');
+app.use('/api/admin', analystPickAdminRoutes);
 const analystsRoutes = require('./routes/analysts.js');
 app.use('/api/analysts', analystsRoutes);
+const analystPicksRoutes = require('./routes/analystPicks.js');
+app.use('/api/analyst-picks', analystPicksRoutes);
 const userPlanRoutes = require('./routes/userPlan.js');
 app.use('/api/user', userPlanRoutes);
 const trialCronRoutes = require('./routes/trialCron.js');
