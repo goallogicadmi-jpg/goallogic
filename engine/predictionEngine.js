@@ -130,15 +130,17 @@ function calcularFactorRendimiento(rendimiento) {
  * @returns {number} - Probabilidad de que ocurran k goles
  */
 function poissonProbability(lambda, k) {
-  if (lambda <= 0) return 0;
   if (k < 0) return 0;
-  
+  if (lambda < 0) return 0;
+  // λ = 0 es el límite degenerado de Poisson: P(0; 0) = 1 y P(k; 0) = 0 para k > 0.
+  if (lambda === 0) return k === 0 ? 1 : 0;
+
   // P(k; λ) = (λ^k * e^(-λ)) / k!
   let factorial = 1;
   for (let i = 2; i <= k; i++) {
     factorial *= i;
   }
-  
+
   return Math.pow(lambda, k) * Math.exp(-lambda) / factorial;
 }
 
@@ -351,6 +353,60 @@ function predictionEngine({ homeStats, awayStats, metricas, weights = null, conf
   const factorRendimientoVisita = calcularFactorRendimiento(metricas.rendimiento_visita);
 
   // ============================================
+  // CALCULAR GOLES ESPERADOS Y PROBABILIDADES POISSON
+  // ============================================
+  const homeGoalsFor = homeStats?.goals?.for?.average?.total || 0;
+  const homeGoalsAgainst = homeStats?.goals?.against?.average?.total || 0;
+  const awayGoalsFor = awayStats?.goals?.for?.average?.total || 0;
+  const awayGoalsAgainst = awayStats?.goals?.against?.average?.total || 0;
+
+  // Calcular promedios de liga para ajuste (si están disponibles)
+  const leagueAvgGoalsFor = leagueAverages?.goalsFor || null;
+  const leagueAvgGoalsAgainst = leagueAverages?.goalsAgainst || null;
+
+  // Calcular factor de ventaja local para Poisson
+  const homeAdvantageFactor = 1.0 + (globalConfig.homeAdvantage.base * 0.1); // Ajuste suave (ej: 1.015 para 15% base)
+
+  let golesLocal, golesVisita;
+  let poissonResults = null;
+  let poissonProbabilities = null;
+  let xgNormalized = false;
+
+  if (usePoisson) {
+    // Calcular goles esperados usando modelo Poisson
+    const poissonLocal = calculateExpectedGoalsPoisson(
+      homeGoalsFor,
+      awayGoalsAgainst,
+      leagueAvgGoalsFor,
+      leagueAvgGoalsAgainst,
+      homeAdvantageFactor
+    );
+
+    const poissonAway = calculateExpectedGoalsPoisson(
+      awayGoalsFor,
+      homeGoalsAgainst,
+      leagueAvgGoalsFor,
+      leagueAvgGoalsAgainst,
+      1.0 / homeAdvantageFactor // Desventaja para visitante
+    );
+
+    golesLocal = poissonLocal.expected;
+    golesVisita = poissonAway.expected;
+
+    // Calcular matriz de probabilidades de marcador
+    poissonResults = {
+      local: poissonLocal,
+      visitante: poissonAway
+    };
+
+    poissonProbabilities = calculateScoreMatrix(poissonLocal.lambda, poissonAway.lambda);
+  } else {
+    // Fallback: usar cálculo simple
+    golesLocal = calculateExpectedGoalsSimple(homeGoalsFor, awayGoalsAgainst);
+    golesVisita = calculateExpectedGoalsSimple(awayGoalsFor, homeGoalsAgainst);
+  }
+
+  // ============================================
   // CALCULAR PROBABILIDADES
   // ============================================
   
@@ -469,60 +525,6 @@ function predictionEngine({ homeStats, awayStats, metricas, weights = null, conf
     }
   }
 
-  // ============================================
-  // CALCULAR GOLES ESPERADOS Y PROBABILIDADES POISSON
-  // ============================================
-  const homeGoalsFor = homeStats?.goals?.for?.average?.total || 0;
-  const homeGoalsAgainst = homeStats?.goals?.against?.average?.total || 0;
-  const awayGoalsFor = awayStats?.goals?.for?.average?.total || 0;
-  const awayGoalsAgainst = awayStats?.goals?.against?.average?.total || 0;
-  
-  // Calcular promedios de liga para ajuste (si están disponibles)
-  const leagueAvgGoalsFor = leagueAverages?.goalsFor || null;
-  const leagueAvgGoalsAgainst = leagueAverages?.goalsAgainst || null;
-  
-  // Calcular factor de ventaja local para Poisson
-  const homeAdvantageFactor = 1.0 + (globalConfig.homeAdvantage.base * 0.1); // Ajuste suave (ej: 1.015 para 15% base)
-  
-  let golesLocal, golesVisita;
-  let poissonResults = null;
-  let poissonProbabilities = null;
-  let xgNormalized = false;
-  
-  if (usePoisson) {
-    // Calcular goles esperados usando modelo Poisson
-    const poissonLocal = calculateExpectedGoalsPoisson(
-      homeGoalsFor,
-      awayGoalsAgainst,
-      leagueAvgGoalsFor,
-      leagueAvgGoalsAgainst,
-      homeAdvantageFactor
-    );
-    
-    const poissonAway = calculateExpectedGoalsPoisson(
-      awayGoalsFor,
-      homeGoalsAgainst,
-      leagueAvgGoalsFor,
-      leagueAvgGoalsAgainst,
-      1.0 / homeAdvantageFactor // Desventaja para visitante
-    );
-    
-    golesLocal = poissonLocal.expected;
-    golesVisita = poissonAway.expected;
-    
-    // Calcular matriz de probabilidades de marcador
-    poissonResults = {
-      local: poissonLocal,
-      visitante: poissonAway
-    };
-    
-    poissonProbabilities = calculateScoreMatrix(poissonLocal.lambda, poissonAway.lambda);
-  } else {
-    // Fallback: usar cálculo simple
-    golesLocal = calculateExpectedGoalsSimple(homeGoalsFor, awayGoalsAgainst);
-    golesVisita = calculateExpectedGoalsSimple(awayGoalsFor, homeGoalsAgainst);
-  }
-  
   // Verificar si se usó normalización de xG basada en liga
   xgNormalized = (leagueXGAverages && leagueXGAverages.xG && leagueXGAverages.xGA);
 
