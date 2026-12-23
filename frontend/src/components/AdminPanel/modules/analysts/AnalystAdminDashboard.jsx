@@ -15,9 +15,6 @@ export default function AnalystAdminDashboard({ dashboard, onSelectAnalyst }) {
   ];
 
   const tops = [
-    { key: 'roi', title: 'Top ROI', field: 'roi', suffix: '%' },
-    { key: 'winRate', title: 'Top % acierto', field: 'winRate', suffix: '%' },
-    { key: 'streak', title: 'Top racha', field: 'currentStreak', suffix: '' },
     { key: 'subscribers', title: 'Top suscriptores', field: 'subscribers', suffix: '' },
   ];
 

@@ -160,7 +160,7 @@ export async function getAnalystAuditLogs() {
   return data.data || [];
 }
 
-export async function getAnalystRanking(category = 'roi') {
+export async function getAnalystRanking(category = 'subscribers') {
   const res = await authFetch(
     `/api/admin/analysts/ranking?category=${encodeURIComponent(category)}`,
     { headers: getAuthHeaders() }
@@ -169,7 +169,7 @@ export async function getAnalystRanking(category = 'roi') {
   return data.data;
 }
 
-export async function previewRankingCommunityPost(category = 'roi') {
+export async function previewRankingCommunityPost(category = 'subscribers') {
   const res = await authFetch(
     `/api/admin/analysts/ranking/preview?category=${encodeURIComponent(category)}`,
     { headers: getAuthHeaders() }
@@ -178,7 +178,7 @@ export async function previewRankingCommunityPost(category = 'roi') {
   return data.data;
 }
 
-export async function publishRankingToCommunity(category = 'roi') {
+export async function publishRankingToCommunity(category = 'subscribers') {
   const res = await authFetch('/api/admin/analysts/ranking/publish', {
     method: 'POST',
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -188,9 +188,6 @@ export async function publishRankingToCommunity(category = 'roi') {
 }
 
 export const RANKING_CATEGORIES = [
-  { id: 'roi', label: 'Top ROI' },
-  { id: 'winRate', label: 'Top % acierto' },
-  { id: 'streak', label: 'Top racha' },
   { id: 'subscribers', label: 'Top suscriptores' },
   { id: 'revenue', label: 'Top ingresos' },
   { id: 'monthly', label: 'Top mensual' },

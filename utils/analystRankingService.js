@@ -2,18 +2,16 @@ const User = require('../models/User');
 const AnalystSubscription = require('../models/AnalystSubscription');
 const AnalystPaymentRecord = require('../models/AnalystPaymentRecord');
 const CommunityPost = require('../models/CommunityPost');
-const { getAnalystBetStats } = require('./analystStats');
 
 const ACTIVE_SUB_STATUSES = ['active', 'trialing', 'past_due'];
 
 const RANKING_CATEGORIES = {
-  roi: { field: 'roi', label: 'Top ROI' },
-  winRate: { field: 'winRate', label: 'Top % acierto' },
-  streak: { field: 'currentStreak', label: 'Top racha' },
   subscribers: { field: 'subscribers', label: 'Top suscriptores' },
   revenue: { field: 'revenueCents', label: 'Top ingresos' },
   monthly: { field: 'monthlyRevenueCents', label: 'Top mensual' },
 };
+
+const DEFAULT_RANKING_CATEGORY = 'subscribers';
 
 function getMonthStart() {
   const d = new Date();
@@ -72,38 +70,30 @@ async function buildAnalystRankingRows() {
   const revMap = new Map(revenueTotals.map((r) => [String(r._id), r.total]));
   const monthlyMap = new Map(monthlyTotals.map((r) => [String(r._id), r.total]));
 
-  const rows = await Promise.all(
-    analysts.map(async (analyst) => {
-      const stats = await getAnalystBetStats(analyst._id);
-      const id = String(analyst._id);
-      return {
-        id: analyst._id,
-        nombre: analyst.nombre,
-        publicId: analyst.publicId || null,
-        foto_perfil_url: analyst.foto_perfil_url || null,
-        verified: Boolean(analyst.analystVerifiedAt),
-        roi: stats.roi ?? 0,
-        winRate: stats.winRate ?? 0,
-        currentStreak: stats.currentStreak ?? 0,
-        subscribers: subsMap.get(id) || 0,
-        revenueCents: revMap.get(id) || 0,
-        monthlyRevenueCents: monthlyMap.get(id) || 0,
-      };
-    })
-  );
-
-  return rows;
+  return analysts.map((analyst) => {
+    const id = String(analyst._id);
+    return {
+      id: analyst._id,
+      nombre: analyst.nombre,
+      publicId: analyst.publicId || null,
+      foto_perfil_url: analyst.foto_perfil_url || null,
+      verified: Boolean(analyst.analystVerifiedAt),
+      subscribers: subsMap.get(id) || 0,
+      revenueCents: revMap.get(id) || 0,
+      monthlyRevenueCents: monthlyMap.get(id) || 0,
+    };
+  });
 }
 
-function sortRankingRows(rows, category = 'roi') {
-  const meta = RANKING_CATEGORIES[category] || RANKING_CATEGORIES.roi;
+function sortRankingRows(rows, category = DEFAULT_RANKING_CATEGORY) {
+  const meta = RANKING_CATEGORIES[category] || RANKING_CATEGORIES[DEFAULT_RANKING_CATEGORY];
   const field = meta.field;
   return [...rows]
     .sort((a, b) => (b[field] ?? 0) - (a[field] ?? 0))
     .map((row, index) => ({ ...row, position: index + 1 }));
 }
 
-async function getAnalystRanking(category = 'roi') {
+async function getAnalystRanking(category = DEFAULT_RANKING_CATEGORY) {
   const rows = await buildAnalystRankingRows();
   const ranked = sortRankingRows(rows, category);
 
@@ -114,32 +104,48 @@ async function getAnalystRanking(category = 'roi') {
 
   return {
     category,
-    categoryLabel: RANKING_CATEGORIES[category]?.label || RANKING_CATEGORIES.roi.label,
+    categoryLabel: RANKING_CATEGORIES[category]?.label || RANKING_CATEGORIES[DEFAULT_RANKING_CATEGORY].label,
     rankings: ranked,
     tops,
     totalAnalysts: rows.length,
+    rankingKind: 'provisional',
+    rankingNotice:
+      'Clasificación provisional. El orden por suscriptores muestra el número de suscriptores activos y no mide rentabilidad, precisión ni rendimiento deportivo.',
   };
 }
 
-function formatRankingLine(row) {
-  const verified = row.verified ? ' · Cuenta de analista' : '';
-  return `${row.position}. ${row.nombre}${verified} — ROI ${row.roi}% · Acierto ${row.winRate}% · Racha ${row.currentStreak} · Suscriptores ${row.subscribers}`;
+function formatMoneyCents(cents) {
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(Number(cents || 0) / 100);
 }
 
-function buildCommunityRankingPostText(topRows, categoryLabel) {
+function formatRankingLine(row, category = DEFAULT_RANKING_CATEGORY) {
+  const verified = row.verified ? ' · Cuenta de analista' : '';
+  if (category === 'revenue') {
+    return `${row.position}. ${row.nombre}${verified} — Ingresos ${formatMoneyCents(row.revenueCents)} · Suscriptores ${row.subscribers}`;
+  }
+  if (category === 'monthly') {
+    return `${row.position}. ${row.nombre}${verified} — Ingresos del mes ${formatMoneyCents(row.monthlyRevenueCents)} · Suscriptores ${row.subscribers}`;
+  }
+  return `${row.position}. ${row.nombre}${verified} — Suscriptores ${row.subscribers}`;
+}
+
+function buildCommunityRankingPostText(topRows, categoryLabel, category = DEFAULT_RANKING_CATEGORY) {
   const dateStr = new Date().toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
 
-  const lines = topRows.map(formatRankingLine);
+  const lines = topRows.map((row) => formatRankingLine(row, category));
 
   return [
     '🏆 RANKING GOAL_LOGIC',
-    `Top 10 Analistas Deportivos — ${categoryLabel}`,
+    `Clasificación provisional de analistas — ${categoryLabel}`,
     `Actualizado: ${dateStr}`,
-    'Cifras basadas en el registro manual actual. No son un historial verificado automáticamente.',
+    'Esta clasificación no mide rentabilidad, precisión ni rendimiento deportivo verificado.',
     '',
     ...lines,
     '',
@@ -147,21 +153,21 @@ function buildCommunityRankingPostText(topRows, categoryLabel) {
   ].join('\n');
 }
 
-async function previewCommunityRankingPost(category = 'roi', limit = 10) {
+async function previewCommunityRankingPost(category = DEFAULT_RANKING_CATEGORY, limit = 10) {
   const rows = await buildAnalystRankingRows();
   const ranked = sortRankingRows(rows, category).slice(0, limit);
-  const categoryLabel = RANKING_CATEGORIES[category]?.label || RANKING_CATEGORIES.roi.label;
+  const categoryLabel = RANKING_CATEGORIES[category]?.label || RANKING_CATEGORIES[DEFAULT_RANKING_CATEGORY].label;
 
   return {
     category,
     categoryLabel,
     topCount: ranked.length,
-    text: buildCommunityRankingPostText(ranked, categoryLabel),
+    text: buildCommunityRankingPostText(ranked, categoryLabel, category),
     analysts: ranked,
   };
 }
 
-async function publishCommunityRankingPost({ category = 'roi', actorId, limit = 10 }) {
+async function publishCommunityRankingPost({ category = DEFAULT_RANKING_CATEGORY, actorId, limit = 10 }) {
   const preview = await previewCommunityRankingPost(category, limit);
   if (!preview.analysts.length) {
     const err = new Error('No hay analistas activos para publicar el ranking.');
@@ -194,6 +200,7 @@ async function publishCommunityRankingPost({ category = 'roi', actorId, limit = 
 
 module.exports = {
   RANKING_CATEGORIES,
+  DEFAULT_RANKING_CATEGORY,
   getAnalystRanking,
   previewCommunityRankingPost,
   publishCommunityRankingPost,

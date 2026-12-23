@@ -113,6 +113,46 @@ async function getAnalystBetStats(userId) {
   };
 }
 
+const LEGACY_MANUAL_HISTORY_NOTICE =
+  'Historial manual anterior. Los resultados fueron registrados por el usuario y no están verificados automáticamente por GoalLogic.';
+
+const LEGACY_MANUAL_HISTORY_SOURCE = 'legacy_manual_unverified';
+
+function buildLegacyManualHistorySummary(apuestas) {
+  const stats = computeBetStatsFromList(apuestas);
+  return {
+    totalApuestas: stats.totalApuestas,
+    totalGanadas: stats.totalGanadas,
+    totalPerdidas: stats.totalPerdidas,
+    totalNulas: stats.totalNulas,
+    totalPendientes: stats.totalPendientes,
+  };
+}
+
+function buildLegacyManualHistoryPayload(apuestas, { includeBets = false, summaryLimit = 5 } = {}) {
+  const payload = {
+    source: LEGACY_MANUAL_HISTORY_SOURCE,
+    verifiedAutomatically: false,
+    notice: LEGACY_MANUAL_HISTORY_NOTICE,
+    summary: buildLegacyManualHistorySummary(apuestas),
+    historySummary: buildHistorySummary(apuestas, summaryLimit),
+  };
+
+  if (includeBets) {
+    payload.bets = apuestas;
+  }
+
+  return payload;
+}
+
+async function getAnalystLegacyManualHistory(userId, options = {}) {
+  const apuestas = await Bet.find({ user_id: String(userId) })
+    .sort({ created_at: -1 })
+    .lean();
+
+  return buildLegacyManualHistoryPayload(apuestas, options);
+}
+
 function isSportsAnalyst(user) {
   return user?.role === 'analista';
 }
@@ -123,5 +163,9 @@ module.exports = {
   buildPerformanceTimeline,
   buildHistorySummary,
   getAnalystBetStats,
+  getAnalystLegacyManualHistory,
+  buildLegacyManualHistoryPayload,
+  LEGACY_MANUAL_HISTORY_NOTICE,
+  LEGACY_MANUAL_HISTORY_SOURCE,
   isSportsAnalyst,
 };

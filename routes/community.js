@@ -17,7 +17,7 @@ const {
   getSettingBoolean,
   getSettingNumber,
 } = require('../utils/systemSettingsService');
-const { getAnalystBetStats, isSportsAnalyst } = require('../utils/analystStats');
+const { isSportsAnalyst } = require('../utils/analystStats');
 const AnalystSubscription = require('../models/AnalystSubscription');
 const { isRequesterAnalyst, forbidAnalystPrivateData } = require('../utils/analystPrivacy');
 const { isCloudinaryAssetUrl } = require('../utils/cloudinaryAvatar');
@@ -141,14 +141,6 @@ async function enrichPostsWithAnalystData(posts, viewerUserId) {
 
   if (!analystIds.length) return posts;
 
-  const statsMap = new Map();
-  await Promise.all(
-    analystIds.map(async (id) => {
-      const stats = await getAnalystBetStats(id);
-      statsMap.set(id, stats);
-    })
-  );
-
   let subscribedSet = new Set();
   if (viewerUserId) {
     const subs = await AnalystSubscription.find({
@@ -165,20 +157,11 @@ async function enrichPostsWithAnalystData(posts, viewerUserId) {
     const author = post.user;
     if (!author || !isSportsAnalyst(author)) return post;
     const authorId = String(author._id || author);
-    const stats = statsMap.get(authorId);
     const plain = post.toObject ? post.toObject() : { ...post };
     if (plain.user && typeof plain.user === 'object') {
       plain.user.hasStripePrice = Boolean(plain.user.analystStripePriceId);
     }
     plain.isAnalystPremiumPost = true;
-    plain.analystStats = stats
-      ? {
-          currentStreak: stats.currentStreak,
-          winRate: stats.winRate,
-          roi: stats.roi,
-          historySummary: stats.historySummary,
-        }
-      : null;
     plain.viewerSubscribedToAnalyst =
       subscribedSet.has(authorId) || (viewerUserId && String(viewerUserId) === authorId);
     return plain;

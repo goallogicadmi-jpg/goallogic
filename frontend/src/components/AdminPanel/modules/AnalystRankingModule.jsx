@@ -37,9 +37,6 @@ function AnalystQuickCard({ analyst, onViewProfile, onViewHistory, onClose }) {
         </div>
       </div>
       <div className="analyst-ranking-quick-stats">
-        <span>ROI <strong>{analyst.roi}%</strong></span>
-        <span>Acierto <strong>{analyst.winRate}%</strong></span>
-        <span>Racha <strong>{analyst.currentStreak}</strong></span>
         <span>Suscriptores <strong>{analyst.subscribers}</strong></span>
         <span>Ingresos <strong>{formatPriceCents(analyst.revenueCents)}</strong></span>
         <span>Mes <strong>{formatPriceCents(analyst.monthlyRevenueCents)}</strong></span>
@@ -58,7 +55,7 @@ function AnalystQuickCard({ analyst, onViewProfile, onViewHistory, onClose }) {
 
 export default function AnalystRankingModule() {
   const navigate = useNavigate();
-  const [category, setCategory] = useState('roi');
+  const [category, setCategory] = useState('subscribers');
   const [rankingData, setRankingData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -125,7 +122,7 @@ export default function AnalystRankingModule() {
   return (
     <AdminModuleShell
       title="Ranking de Analistas"
-      description="Ranking global de analistas deportivos. Las métricas actuales proceden del registro manual anterior. Solo datos públicos (nombre, publicId, métricas)."
+      description="Clasificación provisional de analistas. El orden por suscriptores muestra el número de suscriptores activos. Solo datos públicos (nombre, publicId, suscriptores e ingresos comerciales)."
       badge="Ranking"
       actions={
         <>
@@ -178,9 +175,6 @@ export default function AnalystRankingModule() {
                   <th>#</th>
                   <th>Analista</th>
                   <th>publicId</th>
-                  <th>ROI</th>
-                  <th>Acierto</th>
-                  <th>Racha</th>
                   <th>Suscriptores</th>
                   <th>Ingresos</th>
                   <th>Acciones</th>
@@ -210,9 +204,6 @@ export default function AnalystRankingModule() {
                       </div>
                     </td>
                     <td><code>{row.publicId || '—'}</code></td>
-                    <td>{row.roi}%</td>
-                    <td>{row.winRate}%</td>
-                    <td>{row.currentStreak}</td>
                     <td>{row.subscribers}</td>
                     <td>{formatPriceCents(row.revenueCents)}</td>
                     <td>

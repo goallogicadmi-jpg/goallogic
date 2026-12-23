@@ -244,7 +244,7 @@ const MiCuenta = () => {
                         Ver mi perfil de analista
                       </button>
                       <p className="micuenta-analyst-profile-note">
-                        El perfil público muestra estadísticas e historial del registro manual anterior. Esos resultados no han sido contrastados automáticamente por GoalLogic.
+                        El perfil público ya no presenta ROI, acierto ni racha del registro manual como rendimiento profesional. Historial manual anterior. Los resultados fueron registrados por el usuario y no están verificados automáticamente por GoalLogic.
                       </p>
                     </div>
                   )}

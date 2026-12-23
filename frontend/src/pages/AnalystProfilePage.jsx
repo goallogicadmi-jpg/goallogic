@@ -11,7 +11,6 @@ import { GoalLogicSectionHeader } from '../components/GoalLogicTitle';
 import { getToken } from '../services/authService';
 import {
   ANALYST_TRANSPARENCY_COPY,
-  formatStatRoi,
   getCountryFlagEmoji,
 } from '../utils/analystDisplayUtils';
 import {
@@ -40,33 +39,6 @@ function ProfileBackButton({ label, onClick }) {
   );
 }
 
-function PerformanceChart({ timeline = [] }) {
-  if (!timeline.length) {
-    return <p className="analyst-profile__empty">Sin datos de rendimiento aún.</p>;
-  }
-
-  const values = timeline.map((p) => p.profit);
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 1);
-  const range = max - min || 1;
-
-  return (
-    <div className="analyst-profile__chart" role="img" aria-label="Gráfico de rendimiento acumulado">
-      {timeline.map((point, index) => {
-        const height = ((point.profit - min) / range) * 100;
-        return (
-          <div
-            key={`${point.date}-${index}`}
-            className={`analyst-profile__chart-bar${point.profit >= 0 ? ' is-pos' : ' is-neg'}`}
-            style={{ height: `${Math.max(10, height)}%` }}
-            title={`${point.partido}: ${point.profit}`}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 function mapProfilePosts(profile) {
   return (profile.posts || []).map((post) => ({
     ...post,
@@ -78,7 +50,6 @@ function mapProfilePosts(profile) {
       analystSubscriptionPriceCents: profile.subscriptionPriceCents,
       hasStripePrice: profile.hasStripePrice,
     },
-    analystStats: profile.stats,
     viewerSubscribedToAnalyst: profile.subscribed,
     isAnalystPremiumPost: true,
   }));
@@ -213,10 +184,10 @@ export default function AnalystProfilePage() {
     );
   }
 
-  const stats = history?.stats || profile.stats;
-  const timeline = history?.performanceTimeline || stats.performanceTimeline || [];
-  const historySummary = profile.historySummary || stats.historySummary || [];
-  const roiValue = Number(stats.roi ?? 0);
+  const legacyHistory = history?.legacyManualHistory || profile.legacyManualHistory || {};
+  const historySummary = legacyHistory.historySummary || [];
+  const historyBets = legacyHistory.bets || [];
+  const historyCounts = legacyHistory.summary || {};
   const countryFlag = getCountryFlagEmoji(profile.pais);
 
   return (
@@ -313,40 +284,15 @@ export default function AnalystProfilePage() {
         </div>
 
         {activeTab === 'resumen' ? (
-          <>
-            <div className="analyst-profile-panel__metrics-scroll">
-              <p className="analyst-profile-panel__stats-label">
-                {ANALYST_TRANSPARENCY_COPY.statsLabel}
-              </p>
-              <section className="analyst-profile-panel__metrics" aria-label="Estadísticas del historial manual">
-                <article className="analyst-profile-panel__metric">
-                  <span className="analyst-profile-panel__metric-label">Racha</span>
-                  <strong className="analyst-profile-panel__metric-value">{stats.currentStreak ?? 0}</strong>
-                </article>
-                <article className="analyst-profile-panel__metric">
-                  <span className="analyst-profile-panel__metric-label">Acierto</span>
-                  <strong className="analyst-profile-panel__metric-value">
-                    {stats.winRate ?? 0}%
-                  </strong>
-                </article>
-                <article className="analyst-profile-panel__metric">
-                  <span className="analyst-profile-panel__metric-label">ROI</span>
-                  <strong
-                    className={`analyst-profile-panel__metric-value${
-                      roiValue > 0 ? ' is-positive' : roiValue < 0 ? ' is-negative' : ''
-                    }`}
-                  >
-                    {formatStatRoi(stats.roi)}
-                  </strong>
-                </article>
-              </section>
-            </div>
-
-            <section className="analyst-profile-panel__chart-section">
-              <h2 className="analyst-profile-panel__section-title">Rendimiento</h2>
-              <PerformanceChart timeline={timeline} />
-            </section>
-          </>
+          <section className="analyst-profile-panel__section">
+            <h2 className="analyst-profile-panel__section-title">Rendimiento profesional</h2>
+            <p className="analyst-profile-panel__section-desc">
+              {ANALYST_TRANSPARENCY_COPY.profileStatsNotice}
+            </p>
+            <p className="analyst-profile-panel__section-desc">
+              {ANALYST_TRANSPARENCY_COPY.futureSystemNotice}
+            </p>
+          </section>
         ) : null}
 
         {activeTab === 'historial' ? (
@@ -379,9 +325,9 @@ export default function AnalystProfilePage() {
             ) : (
               <>
                 <div className="analyst-profile-panel__summary-row">
-                  <span>Ganadas: <strong>{stats.totalGanadas ?? 0}</strong></span>
-                  <span>Perdidas: <strong>{stats.totalPerdidas ?? 0}</strong></span>
-                  <span>Total: <strong>{stats.totalApuestas ?? 0}</strong></span>
+                  <span>Ganadas: <strong>{historyCounts.totalGanadas ?? 0}</strong></span>
+                  <span>Perdidas: <strong>{historyCounts.totalPerdidas ?? 0}</strong></span>
+                  <span>Total: <strong>{historyCounts.totalApuestas ?? 0}</strong></span>
                 </div>
                 <div className="analyst-profile-panel__table-wrap">
                   <table className="analyst-profile-panel__table">
@@ -394,7 +340,7 @@ export default function AnalystProfilePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {(history?.bets || []).map((bet) => (
+                      {historyBets.map((bet) => (
                         <tr key={bet._id}>
                           <td>{bet.partido}</td>
                           <td>{bet.mercado}</td>

@@ -4,8 +4,7 @@ const AnalystMessage = require('../models/AnalystMessage');
 const AnalystPaymentRecord = require('../models/AnalystPaymentRecord');
 const AnalystVerification = require('../models/AnalystVerification');
 const CommunityPost = require('../models/CommunityPost');
-const Bet = require('../models/Bet');
-const { getAnalystBetStats } = require('./analystStats');
+const { getAnalystLegacyManualHistory } = require('./analystStats');
 const { mapSubscriberPublicView } = require('./publicId');
 const { notDeletedFilter } = require('./moderationHelpers');
 
@@ -39,25 +38,18 @@ async function getAnalystDashboard() {
 
   const enriched = await Promise.all(
     analysts.map(async (a) => {
-      const stats = await getAnalystBetStats(a._id);
       const subscribers = await AnalystSubscription.countDocuments({
         analystId: a._id,
         status: { $in: ACTIVE_SUB_STATUSES },
       });
       return {
         id: a._id,
-        roi: stats.roi,
-        winRate: stats.winRate,
-        currentStreak: stats.currentStreak,
         subscribers,
         nombre: (await User.findById(a._id).select('nombre').lean())?.nombre || '',
       };
     })
   );
 
-  const topByRoi = [...enriched].sort((a, b) => b.roi - a.roi).slice(0, 5);
-  const topByWinRate = [...enriched].sort((a, b) => b.winRate - a.winRate).slice(0, 5);
-  const topByStreak = [...enriched].sort((a, b) => b.currentStreak - a.currentStreak).slice(0, 5);
   const topBySubscribers = [...enriched].sort((a, b) => b.subscribers - a.subscribers).slice(0, 5);
 
   return {
@@ -67,16 +59,12 @@ async function getAnalystDashboard() {
     totalSubscribers,
     totalRevenueCents,
     tops: {
-      roi: topByRoi,
-      winRate: topByWinRate,
-      streak: topByStreak,
       subscribers: topBySubscribers,
     },
   };
 }
 
 async function mapAnalystAdminRow(user) {
-  const stats = await getAnalystBetStats(user._id);
   const subscribers = await AnalystSubscription.countDocuments({
     analystId: user._id,
     status: { $in: ACTIVE_SUB_STATUSES },
@@ -103,9 +91,6 @@ async function mapAnalystAdminRow(user) {
     analystSuspendedAt: user.analystSuspendedAt,
     analystSuspendedReason: user.analystSuspendedReason,
     warningsCount: user.analystWarnings?.length || 0,
-    roi: stats.roi,
-    winRate: stats.winRate,
-    currentStreak: stats.currentStreak,
     pais: user.pais,
     analystDescription: user.analystDescription || '',
     created_at: user.created_at,
@@ -117,8 +102,8 @@ async function getAnalystAdminDetail(analystId) {
   if (!user || user.role !== 'analista') return null;
 
   const base = await mapAnalystAdminRow(user);
-  const stats = await getAnalystBetStats(analystId);
-  const bets = await Bet.find({ user_id: String(analystId) }).sort({ created_at: -1 }).limit(100).lean();
+  const legacyManualHistory = await getAnalystLegacyManualHistory(analystId, { includeBets: true });
+  const bets = (legacyManualHistory.bets || []).slice(0, 100);
   const posts = await CommunityPost.find({ user: analystId, ...notDeletedFilter() })
     .sort({ createdAt: -1 })
     .limit(50)
@@ -155,9 +140,14 @@ async function getAnalystAdminDetail(analystId) {
 
   return {
     ...base,
-    stats,
+    legacyManualHistory: {
+      source: legacyManualHistory.source,
+      verifiedAutomatically: false,
+      notice: legacyManualHistory.notice,
+      summary: legacyManualHistory.summary,
+      historySummary: legacyManualHistory.historySummary,
+    },
     bets,
-    performanceTimeline: stats.performanceTimeline,
     posts,
     subscribers,
     messages: messages.map((m) => ({

@@ -1,16 +1,16 @@
 export const ANALYST_TRANSPARENCY_COPY = {
   profileStatsNotice:
-    'Las estadísticas actuales de este analista proceden del sistema anterior de registro manual de apuestas. Estos resultados no han sido contrastados automáticamente por GoalLogic.',
+    'El rendimiento profesional verificado de este analista todavía no está disponible en GoalLogic.',
   futureSystemNotice:
     'GoalLogic está preparando un nuevo historial profesional con pronósticos vinculados a partidos reales y resultados verificables. Esta funcionalidad todavía no está disponible.',
-  historyTitle: 'Historial anterior · Registro manual',
+  historyTitle: 'Historial manual anterior',
   historyExplanation:
-    'Este historial corresponde al sistema anterior de registro manual de apuestas. Sus resultados no han sido verificados automáticamente por GoalLogic. Los datos se conservan y no forman parte del futuro historial profesional verificado.',
+    'Historial manual anterior. Los resultados fueron registrados por el usuario y no están verificados automáticamente por GoalLogic.',
   statsLabel: 'Estadísticas del historial manual',
   subscribeHistoryNote:
-    'El historial disponible actualmente corresponde al registro manual.',
+    'El historial disponible actualmente es el historial manual anterior.',
   lockedHistory:
-    'Suscríbete para consultar el historial completo de este analista. Ese historial corresponde al registro manual actual.',
+    'Suscríbete para consultar el historial completo de este analista. Historial manual anterior. Los resultados fueron registrados por el usuario y no están verificados automáticamente por GoalLogic.',
   accountBadge: 'Cuenta de analista',
   accountBadgeSubtitle: 'Identificación de cuenta',
   accountBadgeHint:
@@ -18,7 +18,7 @@ export const ANALYST_TRANSPARENCY_COPY = {
   accountBadgeHintCompact: 'No certifica resultados.',
   roleLabel: 'Analista deportivo',
   rankingHint:
-    'Este ranking utiliza estadísticas del registro manual anterior. No representa todavía un rendimiento profesional verificado.',
+    'Clasificación provisional. El orden por suscriptores muestra el número de suscriptores activos y no mide rentabilidad, precisión ni rendimiento deportivo.',
 };
 
 export function parseProbabilityPercent(value) {

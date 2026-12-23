@@ -3,10 +3,8 @@ import { UserAvatar } from '../UserAvatar';
 import AnalystVerifiedBadge from './AnalystVerifiedBadge';
 import AnalystSubscribeButton from './AnalystSubscribeButton';
 import {
-  ANALYST_TRANSPARENCY_COPY,
   parseProbabilityPercent,
   getPredictionStatus,
-  formatStatRoi,
 } from '../../utils/analystDisplayUtils';
 import './AnalystPremiumPostCard.css';
 import '../PostImageUpload.css';
@@ -23,13 +21,10 @@ export default function AnalystPremiumPostCard({
 }) {
   const navigate = useNavigate();
   const author = post.user || {};
-  const stats = post.analystStats || {};
   const analystId = author._id || author.id;
   const probabilityPct = parseProbabilityPercent(post.probability);
   const status = getPredictionStatus(post);
   const isVerified = Boolean(author.analystVerifiedAt);
-  const roiValue = Number(stats.roi ?? 0);
-  const winRate = Number(stats.winRate ?? 0);
   const isProfileVariant = variant === 'profile';
 
   return (
@@ -53,40 +48,6 @@ export default function AnalystPremiumPostCard({
               {isVerified ? <AnalystVerifiedBadge compact showSubtitle={false} /> : null}
             </div>
           </div>
-
-          <div className="analyst-premium-post__stats">
-            <div className="analyst-premium-post__stat">
-              <span className="analyst-premium-post__stat-label">Racha</span>
-              <strong className="analyst-premium-post__stat-value">{stats.currentStreak ?? 0}</strong>
-            </div>
-            <div className="analyst-premium-post__stat">
-              <span className="analyst-premium-post__stat-label">Acierto</span>
-              <strong
-                className={`analyst-premium-post__stat-value${
-                  winRate >= 50 ? ' analyst-premium-post__stat-value--positive' : ''
-                }`}
-              >
-                {stats.winRate ?? 0}%
-              </strong>
-            </div>
-            <div className="analyst-premium-post__stat">
-              <span className="analyst-premium-post__stat-label">ROI</span>
-              <strong
-                className={`analyst-premium-post__stat-value${
-                  roiValue > 0
-                    ? ' analyst-premium-post__stat-value--positive'
-                    : roiValue < 0
-                      ? ' analyst-premium-post__stat-value--negative'
-                      : ''
-                }`}
-              >
-                {formatStatRoi(stats.roi)}
-              </strong>
-            </div>
-          </div>
-          <p className="analyst-premium-post__stats-note">
-            {ANALYST_TRANSPARENCY_COPY.statsLabel}
-          </p>
         </header>
       ) : null}
 

@@ -5,10 +5,9 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const AnalystSubscription = require('../models/AnalystSubscription');
 const CommunityPost = require('../models/CommunityPost');
-const Bet = require('../models/Bet');
 const { authJwt } = require('../middleware/auth');
 const logger = require('../utils/logger');
-const { getAnalystBetStats, isSportsAnalyst } = require('../utils/analystStats');
+const { getAnalystLegacyManualHistory, isSportsAnalyst } = require('../utils/analystStats');
 const { notDeletedFilter } = require('../utils/moderationHelpers');
 const {
   forbidAnalystViewingOtherAnalyst,
@@ -86,8 +85,8 @@ async function countAnalystSubscribers(analystId) {
   });
 }
 
-function mapAnalystPublic(user, stats, subscriberCount) {
-  return {
+function mapAnalystPublic(user, subscriberCount, legacyManualHistory = null) {
+  const payload = {
     id: user._id,
     publicId: user.publicId || null,
     nombre: user.nombre,
@@ -98,17 +97,19 @@ function mapAnalystPublic(user, stats, subscriberCount) {
     verifiedAt: user.analystVerifiedAt || null,
     subscriptionPriceCents: user.analystSubscriptionPriceCents ?? null,
     hasStripePrice: Boolean(user.analystStripePriceId),
-    stats: {
-      currentStreak: stats.currentStreak,
-      winRate: stats.winRate,
-      roi: stats.roi,
-      totalGanadas: stats.totalGanadas,
-      totalPerdidas: stats.totalPerdidas,
-      totalApuestas: stats.totalApuestas,
-    },
-    historySummary: stats.historySummary,
     subscriberCount,
   };
+
+  if (legacyManualHistory) {
+    payload.legacyManualHistory = {
+      source: legacyManualHistory.source,
+      verifiedAutomatically: false,
+      notice: legacyManualHistory.notice,
+      historySummary: legacyManualHistory.historySummary || [],
+    };
+  }
+
+  return payload;
 }
 
 const messageSendLimiter = rateLimit({
@@ -138,9 +139,8 @@ router.get('/', authJwt, async (req, res) => {
 
     const enriched = await Promise.all(
       analysts.map(async (analyst) => {
-        const stats = await getAnalystBetStats(analyst._id);
         const subscriberCount = await countAnalystSubscribers(analyst._id);
-        return mapAnalystPublic(analyst, stats, subscriberCount);
+        return mapAnalystPublic(analyst, subscriberCount);
       })
     );
 
@@ -158,7 +158,7 @@ router.get('/:id', authJwt, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Analista no encontrado' });
     }
 
-    const stats = await getAnalystBetStats(analyst._id);
+    const legacyManualHistory = await getAnalystLegacyManualHistory(analyst._id);
     const subscriberCount = await countAnalystSubscribers(analyst._id);
     const subscribed =
       req.user?.id && String(req.user.id) === String(analyst._id)
@@ -174,7 +174,7 @@ router.get('/:id', authJwt, async (req, res) => {
     res.json({
       success: true,
       data: {
-        ...mapAnalystPublic(analyst, stats, subscriberCount),
+        ...mapAnalystPublic(analyst, subscriberCount, legacyManualHistory),
         subscribed,
         isSelf: req.user?.id && String(req.user.id) === String(analyst._id),
         posts,
@@ -220,17 +220,14 @@ router.get('/:id/history', authJwt, async (req, res) => {
       });
     }
 
-    const stats = await getAnalystBetStats(analyst._id);
-    const bets = await Bet.find({ user_id: String(analyst._id) })
-      .sort({ created_at: -1 })
-      .lean();
+    const legacyManualHistory = await getAnalystLegacyManualHistory(analyst._id, {
+      includeBets: true,
+    });
 
     res.json({
       success: true,
       data: {
-        stats,
-        bets,
-        performanceTimeline: stats.performanceTimeline,
+        legacyManualHistory,
       },
     });
   } catch (err) {

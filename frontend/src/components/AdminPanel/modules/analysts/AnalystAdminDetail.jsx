@@ -11,7 +11,7 @@ import {
   formatPriceCents,
   analystStatusLabel,
 } from '../../../../services/analystAdminService';
-import { AnalystAdminMiniChart } from './AnalystAdminDashboard';
+import { ANALYST_TRANSPARENCY_COPY } from '../../../../utils/analystDisplayUtils';
 
 export default function AnalystAdminDetail({ analystId, onBack, isMainAdmin = false, initialTab = 'overview' }) {
   const [detail, setDetail] = useState(null);
@@ -130,7 +130,7 @@ export default function AnalystAdminDetail({ analystId, onBack, isMainAdmin = fa
             <h3>{detail.nombre}</h3>
             <p><code>{detail.publicId}</code> · {detail.pais || '—'}</p>
             <p>
-              {analystStatusLabel(detail.analystStatus)} · {detail.verified ? 'Cuenta verificada' : 'Cuenta sin verificar'} · ROI {detail.roi}% · Acierto {detail.winRate}% · Racha {detail.currentStreak ?? detail.stats?.currentStreak ?? 0}
+              {analystStatusLabel(detail.analystStatus)} · {detail.verified ? 'Cuenta verificada' : 'Cuenta sin verificar'}
             </p>
             {detail.analystDescription ? <p className="admin-panel-card__hint">{detail.analystDescription}</p> : null}
           </div>
@@ -183,19 +183,19 @@ export default function AnalystAdminDetail({ analystId, onBack, isMainAdmin = fa
           <p>Ingresos: <strong>{formatPriceCents(detail.totalRevenueCents)}</strong></p>
           <p>Precio mensual: <strong>{formatPriceCents(detail.analystSubscriptionPriceCents)}</strong></p>
           <p>Stripe Price ID: <code>{detail.analystStripePriceId || '—'}</code></p>
-          <p>Racha actual: <strong>{detail.stats?.currentStreak ?? 0}</strong></p>
-          <AnalystAdminMiniChart timeline={detail.performanceTimeline} />
         </section>
       ) : null}
 
       {tab === 'history' ? (
         <section className="admin-panel-card">
+          <p className="admin-panel-card__hint">
+            {detail.legacyManualHistory?.notice || ANALYST_TRANSPARENCY_COPY.historyExplanation}
+          </p>
           <div className="analyst-admin-summary-row">
-            <span>Ganadas: {detail.stats?.totalGanadas ?? 0}</span>
-            <span>Perdidas: {detail.stats?.totalPerdidas ?? 0}</span>
-            <span>Racha: {detail.stats?.currentStreak ?? 0}</span>
+            <span>Ganadas: {detail.legacyManualHistory?.summary?.totalGanadas ?? 0}</span>
+            <span>Perdidas: {detail.legacyManualHistory?.summary?.totalPerdidas ?? 0}</span>
+            <span>Total: {detail.legacyManualHistory?.summary?.totalApuestas ?? 0}</span>
           </div>
-          <AnalystAdminMiniChart timeline={detail.performanceTimeline} />
           <div className="admin-table-container">
             <table className="admin-table">
               <thead>

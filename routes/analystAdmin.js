@@ -24,6 +24,7 @@ const {
   previewCommunityRankingPost,
   publishCommunityRankingPost,
   RANKING_CATEGORIES,
+  DEFAULT_RANKING_CATEGORY,
 } = require('../utils/analystRankingService');
 
 const router = express.Router();
@@ -57,7 +58,7 @@ router.get('/analysts/dashboard', async (req, res) => {
 
 router.get('/analysts/ranking', async (req, res) => {
   try {
-    const category = req.query.category || 'roi';
+    const category = req.query.category || DEFAULT_RANKING_CATEGORY;
     if (!RANKING_CATEGORIES[category]) {
       return res.status(400).json({ success: false, message: 'Categoría de ranking inválida' });
     }
@@ -79,7 +80,7 @@ router.get('/analysts/ranking', async (req, res) => {
 
 router.get('/analysts/ranking/preview', async (req, res) => {
   try {
-    const category = req.query.category || 'roi';
+    const category = req.query.category || DEFAULT_RANKING_CATEGORY;
     const limit = Math.min(parseInt(req.query.limit, 10) || 10, 10);
     if (!RANKING_CATEGORIES[category]) {
       return res.status(400).json({ success: false, message: 'Categoría inválida' });
@@ -93,7 +94,7 @@ router.get('/analysts/ranking/preview', async (req, res) => {
 
 router.post('/analysts/ranking/publish', async (req, res) => {
   try {
-    const category = req.body?.category || 'roi';
+    const category = req.body?.category || DEFAULT_RANKING_CATEGORY;
     const limit = Math.min(parseInt(req.body?.limit, 10) || 10, 10);
     if (!RANKING_CATEGORIES[category]) {
       return res.status(400).json({ success: false, message: 'Categoría inválida' });
