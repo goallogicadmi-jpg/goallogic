@@ -6,6 +6,7 @@ import AnalystVerifiedBadge from '../components/Analysts/AnalystVerifiedBadge';
 import AnalystSubscribeButton from '../components/Analysts/AnalystSubscribeButton';
 import AnalystPremiumPostCard from '../components/Analysts/AnalystPremiumPostCard';
 import AnalystHistorySummaryCard from '../components/Analysts/AnalystHistorySummaryCard';
+import ProfessionalPicksPanel from '../components/Analysts/ProfessionalPicksPanel';
 import PremiumTabs from '../components/ui/PremiumTabs';
 import { GoalLogicSectionHeader } from '../components/GoalLogicTitle';
 import { getToken } from '../services/authService';
@@ -22,6 +23,7 @@ import './AnalystProfilePage.css';
 
 const PROFILE_TABS = [
   { id: 'resumen', label: 'Resumen' },
+  { id: 'pronosticos', label: 'Pronósticos profesionales' },
   { id: 'historial', label: 'Historial' },
   { id: 'publicaciones', label: 'Publicaciones' },
 ];
@@ -292,6 +294,16 @@ export default function AnalystProfilePage() {
             <p className="analyst-profile-panel__section-desc">
               {ANALYST_TRANSPARENCY_COPY.futureSystemNotice}
             </p>
+          </section>
+        ) : null}
+
+        {activeTab === 'pronosticos' ? (
+          <section className="analyst-profile-panel__section">
+            <ProfessionalPicksPanel
+              analystId={profile.id}
+              canPublish={Boolean(profile.isSelf)}
+              title="Pronósticos profesionales"
+            />
           </section>
         ) : null}
 

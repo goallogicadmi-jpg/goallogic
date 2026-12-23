@@ -16,6 +16,7 @@ import SimuladorApuestas from '../../pages/SimuladorApuestas';
 import HistorialApuestas from './HistorialApuestas';
 import MensajesUsuario from './MensajesUsuario';
 import AnalystSubscriberMessaging from '../Analysts/AnalystSubscriberMessaging';
+import ProfessionalPicksPanel from '../Analysts/ProfessionalPicksPanel';
 import PremiumRequired from '../PremiumRequired';
 import PlansPanel from '../Freemium/PlansPanel';
 import GrowthModeAccountBenefits from './GrowthModeAccountBenefits';
@@ -34,9 +35,14 @@ const SUBSCRIBERS_MICUENTA_TAB = {
   label: 'Suscriptores y Mensajes',
 };
 
+const PROFESSIONAL_PICKS_TAB = {
+  id: 'profesionales',
+  label: 'Mis pronósticos profesionales',
+};
+
 function buildMicuentaTabs(isAnalyst) {
   if (!isAnalyst) return BASE_MICUENTA_TABS;
-  return [...BASE_MICUENTA_TABS, SUBSCRIBERS_MICUENTA_TAB];
+  return [...BASE_MICUENTA_TABS, PROFESSIONAL_PICKS_TAB, SUBSCRIBERS_MICUENTA_TAB];
 }
 
 /**
@@ -108,7 +114,7 @@ const MiCuenta = () => {
   }, [location.state?.micuentaTab]);
 
   useEffect(() => {
-    if (user?.role !== 'analista' && activeTab === 'suscriptores') {
+    if (user?.role !== 'analista' && (activeTab === 'suscriptores' || activeTab === 'profesionales')) {
       setActiveTab('perfil');
     }
   }, [user?.role, activeTab]);
@@ -285,6 +291,20 @@ const MiCuenta = () => {
                     <MensajesUsuario />
                   </div>
                 </div>
+
+                {user?.role === 'analista' ? (
+                  <div
+                    className={`micuenta-tab-panel${activeTab === 'profesionales' ? ' is-active' : ''}`}
+                    role="tabpanel"
+                    aria-hidden={activeTab !== 'profesionales'}
+                  >
+                    <ProfessionalPicksPanel
+                      analystId={analystProfileId}
+                      canPublish
+                      title="Mis pronósticos profesionales"
+                    />
+                  </div>
+                ) : null}
 
                 {user?.role === 'analista' ? (
                   <div
