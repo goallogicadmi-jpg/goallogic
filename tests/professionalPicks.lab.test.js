@@ -156,9 +156,9 @@ test('professional plan lab suite', async (t) => {
     resetOddsProvider();
     await cleanupLabArtifacts(ids);
     if (quotaBefore) {
-      await SystemSetting.findOneAndUpdate({ key: VOID_QUOTA_SETTING_KEY }, quotaBefore, { upsert: true });
+      await setConfiguredMonthlyVoidQuota({ quota: quotaBefore.value, actorId: admin._id });
     } else {
-      await SystemSetting.deleteOne({ key: VOID_QUOTA_SETTING_KEY });
+      await setConfiguredMonthlyVoidQuota({ quota: null, actorId: admin._id });
     }
     await mongoose.disconnect();
   });
@@ -411,8 +411,8 @@ test('professional plan lab suite', async (t) => {
   const { countMonthlyVoidUsage } = require('../utils/analystPickVoidService');
   assert.equal(await countMonthlyVoidUsage(analyst._id), 1);
 
-  const lastMonth = new Date();
-  lastMonth.setMonth(lastMonth.getMonth() - 1);
+  const nowUtc = new Date();
+  const lastMonth = new Date(Date.UTC(nowUtc.getUTCFullYear(), nowUtc.getUTCMonth() - 1, 15, 12, 0, 0));
   await AnalystPickVoidRequest.create({
     pickId: published._id,
     analystId: analyst._id,

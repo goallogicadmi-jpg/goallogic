@@ -82,7 +82,10 @@ test('professional odds do not default to the first bookmaker', () => {
   const previous = process.env.ANALYST_PICK_REFERENCE_BOOKMAKER;
   delete process.env.ANALYST_PICK_REFERENCE_BOOKMAKER;
   assert.equal(getConfiguredBookmaker(), null);
+  process.env.ANALYST_PICK_REFERENCE_BOOKMAKER = '11';
+  assert.deepEqual(getConfiguredBookmaker(), { id: 11, name: null });
   if (previous != null) process.env.ANALYST_PICK_REFERENCE_BOOKMAKER = previous;
+  else delete process.env.ANALYST_PICK_REFERENCE_BOOKMAKER;
 });
 
 test('configured bookmaker lookup never falls back to bookmakers[0]', () => {

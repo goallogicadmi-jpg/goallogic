@@ -2,7 +2,7 @@ const AnalystPick = require('../models/AnalystPick');
 const AnalystPickVoidRequest = require('../models/AnalystPickVoidRequest');
 const AnalystPickVoidUsage = require('../models/AnalystPickVoidUsage');
 const SystemSetting = require('../models/SystemSetting');
-const { VOID_QUOTA_SETTING_KEY } = require('./analystPickConstants');
+const { VOID_QUOTA_SETTING_KEY, VOID_QUOTA_TIMEZONE } = require('./analystPickConstants');
 const { logAnalystAudit } = require('./analystAudit');
 
 function httpError(message, status, code) {
@@ -15,19 +15,19 @@ function httpError(message, status, code) {
 async function getConfiguredMonthlyVoidQuota() {
   const row = await SystemSetting.findOne({ key: VOID_QUOTA_SETTING_KEY }).lean();
   if (!row || row.value == null || row.value === '') {
-    return { configured: false, quota: null };
+    return { configured: false, quota: null, timeZone: VOID_QUOTA_TIMEZONE };
   }
   const quota = Number(row.value);
   if (!Number.isFinite(quota) || quota < 0) {
-    return { configured: false, quota: null };
+    return { configured: false, quota: null, timeZone: VOID_QUOTA_TIMEZONE };
   }
-  return { configured: true, quota };
+  return { configured: true, quota, timeZone: VOID_QUOTA_TIMEZONE };
 }
 
 async function setConfiguredMonthlyVoidQuota({ quota, actorId }) {
   if (quota == null || quota === '') {
     await SystemSetting.deleteOne({ key: VOID_QUOTA_SETTING_KEY });
-    return { configured: false, quota: null };
+    return { configured: false, quota: null, timeZone: VOID_QUOTA_TIMEZONE };
   }
   const parsed = Number(quota);
   if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
@@ -48,13 +48,13 @@ async function setConfiguredMonthlyVoidQuota({ quota, actorId }) {
     { upsert: true, new: true }
   );
 
-  return { configured: true, quota: parsed };
+  return { configured: true, quota: parsed, timeZone: VOID_QUOTA_TIMEZONE };
 }
 
 function monthRange(now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return { start, end };
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return { start, end, timeZone: VOID_QUOTA_TIMEZONE };
 }
 
 async function countMonthlyVoidUsage(analystId, now = new Date()) {
@@ -67,7 +67,11 @@ async function countMonthlyVoidUsage(analystId, now = new Date()) {
 }
 
 function monthKey(now = new Date()) {
-  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  return {
+    year: now.getUTCFullYear(),
+    month: now.getUTCMonth() + 1,
+    timeZone: VOID_QUOTA_TIMEZONE,
+  };
 }
 
 async function ensureMonthlyVoidUsage(analystId, now = new Date()) {
@@ -246,6 +250,8 @@ module.exports = {
   getConfiguredMonthlyVoidQuota,
   setConfiguredMonthlyVoidQuota,
   countMonthlyVoidUsage,
+  monthRange,
+  monthKey,
   requestPickVoid,
   listVoidRequests,
   reviewVoidRequest,

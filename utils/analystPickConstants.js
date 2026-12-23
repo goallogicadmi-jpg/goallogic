@@ -13,6 +13,7 @@ const OU_LINES = [1.5, 2.5, 3.5];
 const VOID_REQUEST_STATUSES = ['pending', 'approved', 'rejected'];
 
 const VOID_QUOTA_SETTING_KEY = 'analystPickMonthlyVoidQuota';
+const VOID_QUOTA_TIMEZONE = 'UTC';
 
 module.exports = {
   PICK_MARKETS,
@@ -22,4 +23,5 @@ module.exports = {
   OU_LINES,
   VOID_REQUEST_STATUSES,
   VOID_QUOTA_SETTING_KEY,
+  VOID_QUOTA_TIMEZONE,
 };
