@@ -179,7 +179,7 @@ export default function AnalystAdminDetail({ analystId, onBack, isMainAdmin = fa
       {tab === 'overview' ? (
         <section className="admin-panel-card">
           <p>Email (admin): <strong>{detail.email}</strong></p>
-          <p>Suscriptores: <strong>{detail.subscribers}</strong></p>
+          <p>Suscriptores: <strong>{Array.isArray(detail.subscribers) ? detail.subscribers.filter((sub) => ['active', 'trialing', 'past_due'].includes(sub?.status)).length : (typeof detail.subscribers === 'number' ? detail.subscribers : 0)}</strong></p>
           <p>Ingresos: <strong>{formatPriceCents(detail.totalRevenueCents)}</strong></p>
           <p>Precio mensual: <strong>{formatPriceCents(detail.analystSubscriptionPriceCents)}</strong></p>
           <p>Stripe Price ID: <code>{detail.analystStripePriceId || '—'}</code></p>
