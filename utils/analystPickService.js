@@ -74,6 +74,19 @@ async function publishAnalystPick({ analystId, actorId, payload, ip }) {
   }
 
   await loadActiveAnalyst(analystId);
+  if (
+    payload &&
+    (payload.odds != null ||
+      payload.declaredOdds != null ||
+      payload.oddsSnapshot != null ||
+      payload.oddsValue != null)
+  ) {
+    throw httpError(
+      'No se admiten cuotas declaradas. La cuota se captura en el servidor desde una fuente observada.',
+      400,
+      'declared_odds_forbidden'
+    );
+  }
   const input = validatePickInput(payload || {});
   const fixture = await assertPublishableFixture(input.fixtureId);
   const oddsSnapshot = await captureObservedOddsSnapshot(input);

@@ -12,12 +12,12 @@ const T03_NOTICE_KEY = 't0.3-legacy-history-v1';
 const T03_NOTICE_TITLE = 'Actualización del historial profesional en GoalLogic';
 
 const T03_NOTICE_CONTENT = [
-  'GoalLogic está actualizando cómo se presenta el historial de los analistas.',
+  'GoalLogic informa a los suscriptores de analistas sobre un cambio en la presentación del historial.',
   'El historial anterior era manual: los resultados fueron registrados por el usuario y no estaban verificados automáticamente por GoalLogic.',
-  'Estamos construyendo un nuevo registro profesional ligado a partidos reales.',
-  'Este cambio no cancela ni modifica las suscripciones actuales.',
+  'El nuevo registro profesional llegará de forma progresiva.',
+  'Este cambio no cancela ni modifica las suscripciones existentes.',
   'El acceso ya pagado y el historial conservado se mantienen.',
-  'Hasta que el nuevo registro esté disponible, no uses el ROI, el acierto o la racha antiguos como resultado profesional verificado.',
+  'Hasta que ese registro profesional esté disponible, no uses el ROI, el acierto o la racha antiguos como resultado profesional verificado.',
 ].join(' ');
 
 async function listActiveAnalystSubscriberIds() {

@@ -59,6 +59,7 @@ async function fetchOddsFromApi(fixtureId) {
 }
 
 function findConfiguredBookmaker(oddsRows, configured) {
+  if (!configured) return null;
   for (const row of oddsRows || []) {
     for (const bookmaker of row.bookmakers || []) {
       if (configured.id && Number(bookmaker.id) === configured.id) return bookmaker;
@@ -70,6 +71,42 @@ function findConfiguredBookmaker(oddsRows, configured) {
   return null;
 }
 
+function assertObservedOddsSnapshot(snapshot) {
+  const value = Number(snapshot?.value);
+  const bookmakerName = String(snapshot?.bookmakerName || '').trim();
+  const source = String(snapshot?.source || '').trim();
+  const capturedAt = snapshot?.capturedAt ? new Date(snapshot.capturedAt) : null;
+  const oddsType = String(snapshot?.oddsType || '').trim();
+
+  if (oddsType !== 'observed') {
+    const err = new Error('Solo se admiten cuotas observadas. Las cuotas declaradas no se consideran verificadas.');
+    err.status = 409;
+    err.code = 'declared_odds_forbidden';
+    throw err;
+  }
+  if (!bookmakerName || !source || !capturedAt || Number.isNaN(capturedAt.getTime())) {
+    const err = new Error('La cuota observada debe registrar casa, mercado, selección, valor y fecha de captura.');
+    err.status = 409;
+    err.code = 'odds_snapshot_incomplete';
+    throw err;
+  }
+  if (!Number.isFinite(value) || value <= 1) {
+    const err = new Error('La casa de referencia no ofrece una cuota observada para esa selección.');
+    err.status = 409;
+    err.code = 'odds_unavailable';
+    throw err;
+  }
+
+  return {
+    value,
+    source,
+    bookmakerId: snapshot.bookmakerId == null ? null : Number(snapshot.bookmakerId),
+    bookmakerName,
+    oddsType: 'observed',
+    capturedAt,
+  };
+}
+
 async function captureObservedOddsSnapshot({ fixtureId, market, selection, marketLine }) {
   if (typeof oddsProvider === 'function') {
     const provided = await oddsProvider({ fixtureId, market, selection, marketLine });
@@ -79,7 +116,7 @@ async function captureObservedOddsSnapshot({ fixtureId, market, selection, marke
       err.code = 'odds_unavailable';
       throw err;
     }
-    return provided;
+    return assertObservedOddsSnapshot(provided);
   }
 
   const configured = getConfiguredBookmaker();
@@ -111,19 +148,21 @@ async function captureObservedOddsSnapshot({ fixtureId, market, selection, marke
     throw err;
   }
 
-  return {
+  return assertObservedOddsSnapshot({
     value,
     source: 'api-sports',
     bookmakerId: bookmaker.id || null,
     bookmakerName: bookmaker.name,
     oddsType: 'observed',
     capturedAt: new Date(),
-  };
+  });
 }
 
 module.exports = {
   setOddsProvider,
   resetOddsProvider,
   getConfiguredBookmaker,
+  findConfiguredBookmaker,
+  assertObservedOddsSnapshot,
   captureObservedOddsSnapshot,
 };

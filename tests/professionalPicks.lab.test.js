@@ -16,6 +16,7 @@ const Bet = require('../models/Bet');
 const AnalystSubscription = require('../models/AnalystSubscription');
 const AnalystPick = require('../models/AnalystPick');
 const AnalystPickVoidRequest = require('../models/AnalystPickVoidRequest');
+const AnalystPickVoidUsage = require('../models/AnalystPickVoidUsage');
 const AnalystSubscriberNotice = require('../models/AnalystSubscriberNotice');
 const AnalystAuditLog = require('../models/AnalystAuditLog');
 const Message = require('../models/Message');
@@ -43,6 +44,8 @@ const { VOID_QUOTA_SETTING_KEY } = require('../utils/analystPickConstants');
 
 const FIXTURE_ID = 9000001;
 const SECOND_FIXTURE_ID = 9000002;
+const EXTRA_FIXTURE_IDS = [9000005, 9000006, 9000007, 9000008, 9000009];
+const LAB_ODDS_SOURCE = 'lab-simulated-test';
 
 function futureFixture(id, status = 'NS') {
   return {
@@ -97,13 +100,17 @@ function startTestServer() {
 }
 
 async function cleanupLabArtifacts(ids) {
-  await AnalystPick.deleteMany({ fixtureId: { $in: [FIXTURE_ID, SECOND_FIXTURE_ID, 9000003, 9000004] } });
+  await AnalystPick.deleteMany({
+    fixtureId: { $in: [FIXTURE_ID, SECOND_FIXTURE_ID, 9000003, 9000004, ...EXTRA_FIXTURE_IDS] },
+  });
   await AnalystPickVoidRequest.deleteMany({ analystId: ids.analystId });
+  await AnalystPickVoidUsage.deleteMany({ analystId: ids.analystId });
   await AnalystSubscriberNotice.deleteMany({ noticeKey: T03_NOTICE_KEY });
   await Message.deleteMany({ titulo: 'Actualización del historial profesional en GoalLogic' });
   await AnalystSubscription.deleteMany({
     subscriberId: { $in: ids.tempSubscriberIds },
   });
+  await User.deleteOne({ email: 'usuario.nosub.lab@goallogic.test' });
   await AnalystAuditLog.deleteMany({
     action: {
       $in: [
@@ -158,6 +165,18 @@ test('professional plan lab suite', async (t) => {
 
   await cleanupLabArtifacts(ids);
 
+  const normalUser = await User.create({
+    nombre: 'Usuario',
+    apellido: 'Normal',
+    telefono: '0000000099',
+    email: 'usuario.nosub.lab@goallogic.test',
+    password_hash: user.password_hash,
+    role: 'usuario',
+    plan: user.plan,
+    trialActive: user.trialActive,
+    trialEndsAt: user.trialEndsAt,
+  });
+
   await AnalystSubscription.create([
     { subscriberId: tempSubscriberIds[0], analystId: analyst._id, status: 'trialing' },
     { subscriberId: tempSubscriberIds[1], analystId: analyst._id, status: 'past_due' },
@@ -167,7 +186,9 @@ test('professional plan lab suite', async (t) => {
   const preview = await previewOfficialNotice();
   assert.equal(preview.noticeKey, T03_NOTICE_KEY);
   assert.match(preview.content, /manual/i);
-  assert.match(preview.content, /no cancela ni modifica las suscripciones/i);
+  assert.match(preview.content, /no estaban verificados automáticamente/i);
+  assert.match(preview.content, /llegará de forma progresiva/i);
+  assert.match(preview.content, /no cancela ni modifica las suscripciones existentes/i);
   assert.equal(preview.content, T03_NOTICE_CONTENT);
   assert.ok(preview.recipientUserIds.includes(String(user._id)));
   assert.ok(preview.recipientUserIds.includes(String(tempSubscriberIds[0])));
@@ -189,14 +210,20 @@ test('professional plan lab suite', async (t) => {
   setFixtureProvider(async (fixtureId) => {
     if (fixtureId === 9000003) return futureFixture(fixtureId, '1H');
     if (fixtureId === 9000004) return futureFixture(fixtureId, 'FT');
-    if (fixtureId === FIXTURE_ID || fixtureId === SECOND_FIXTURE_ID) return futureFixture(fixtureId, 'NS');
+    if (
+      fixtureId === FIXTURE_ID ||
+      fixtureId === SECOND_FIXTURE_ID ||
+      EXTRA_FIXTURE_IDS.includes(fixtureId)
+    ) {
+      return futureFixture(fixtureId, 'NS');
+    }
     return null;
   });
   setOddsProvider(async ({ selection }) => ({
     value: selection === 'home' ? 1.91 : 2.05,
-    source: 'lab-observed',
-    bookmakerId: 8,
-    bookmakerName: 'LabBook',
+    source: LAB_ODDS_SOURCE,
+    bookmakerId: 11,
+    bookmakerName: 'LabSimulatedBook',
     oddsType: 'observed',
     capturedAt: new Date(),
   }));
@@ -237,6 +264,20 @@ test('professional plan lab suite', async (t) => {
       }),
     /Solo un analista/
   );
+  await assert.rejects(
+    () =>
+      publishAnalystPick({
+        analystId: analyst._id,
+        actorId: analyst._id,
+        payload: {
+          fixtureId: FIXTURE_ID,
+          market: '1X2',
+          selection: 'home',
+          declaredOdds: 1.5,
+        },
+      }),
+    /cuotas declaradas/
+  );
 
   resetOddsProvider();
   await assert.rejects(
@@ -250,9 +291,9 @@ test('professional plan lab suite', async (t) => {
   );
   setOddsProvider(async () => ({
     value: 1.91,
-    source: 'lab-observed',
-    bookmakerId: 8,
-    bookmakerName: 'LabBook',
+    source: LAB_ODDS_SOURCE,
+    bookmakerId: 11,
+    bookmakerName: 'LabSimulatedBook',
     oddsType: 'observed',
     capturedAt: new Date(),
   }));
@@ -271,6 +312,8 @@ test('professional plan lab suite', async (t) => {
   assert.equal(published.stakeUnits, 1);
   assert.ok(published.originalHash);
   assert.equal(published.oddsSnapshot.oddsType, 'observed');
+  assert.equal(published.oddsSnapshot.source, LAB_ODDS_SOURCE);
+  assert.equal(published.selection, 'home');
 
   await assert.rejects(
     () =>
@@ -313,7 +356,7 @@ test('professional plan lab suite', async (t) => {
     /cupo mensual/
   );
 
-  await setConfiguredMonthlyVoidQuota({ quota: 3, actorId: admin._id });
+  await setConfiguredMonthlyVoidQuota({ quota: 2, actorId: admin._id });
   await assert.rejects(
     () => requestPickVoid({ pickId: published._id, analystId: analyst._id, reason: '   ' }),
     /motivo/
@@ -365,6 +408,76 @@ test('professional plan lab suite', async (t) => {
   assert.equal(rejected.pick.status, 'pending');
   assert.equal(rejected.pick.selection, 'yes');
 
+  const { countMonthlyVoidUsage } = require('../utils/analystPickVoidService');
+  assert.equal(await countMonthlyVoidUsage(analyst._id), 1);
+
+  const lastMonth = new Date();
+  lastMonth.setMonth(lastMonth.getMonth() - 1);
+  await AnalystPickVoidRequest.create({
+    pickId: published._id,
+    analystId: analyst._id,
+    reason: 'Solicitud del mes anterior',
+    status: 'approved',
+    requestedAt: lastMonth,
+    reviewedAt: lastMonth,
+    reviewerId: admin._id,
+  });
+  assert.equal(await countMonthlyVoidUsage(analyst._id), 1);
+
+  const duplicateVoid = await Promise.allSettled([
+    requestPickVoid({ pickId: second._id, analystId: analyst._id, reason: 'Duplicado A' }),
+    requestPickVoid({ pickId: second._id, analystId: analyst._id, reason: 'Duplicado B' }),
+  ]);
+  assert.equal(duplicateVoid.filter((row) => row.status === 'fulfilled').length, 1);
+  assert.equal(duplicateVoid.filter((row) => row.status === 'rejected').length, 1);
+  assert.equal(await countMonthlyVoidUsage(analyst._id), 2);
+
+  const third = await publishAnalystPick({
+    analystId: analyst._id,
+    actorId: analyst._id,
+    payload: { fixtureId: 9000005, market: '1X2', selection: 'draw' },
+  });
+  const fourth = await publishAnalystPick({
+    analystId: analyst._id,
+    actorId: analyst._id,
+    payload: { fixtureId: 9000006, market: '1X2', selection: 'away' },
+  });
+  const fifth = await publishAnalystPick({
+    analystId: analyst._id,
+    actorId: analyst._id,
+    payload: { fixtureId: 9000007, market: 'OU_GOALS', selection: 'over', marketLine: 2.5 },
+  });
+
+  await setConfiguredMonthlyVoidQuota({ quota: 4, actorId: admin._id });
+  const concurrentVoids = await Promise.allSettled([
+    requestPickVoid({ pickId: third._id, analystId: analyst._id, reason: 'Carrera cupo A' }),
+    requestPickVoid({ pickId: fourth._id, analystId: analyst._id, reason: 'Carrera cupo B' }),
+    requestPickVoid({ pickId: fifth._id, analystId: analyst._id, reason: 'Carrera cupo C' }),
+  ]);
+  assert.equal(concurrentVoids.filter((row) => row.status === 'fulfilled').length, 2);
+  assert.equal(concurrentVoids.filter((row) => row.status === 'rejected').length, 1);
+  assert.equal(await countMonthlyVoidUsage(analyst._id), 4);
+  await setConfiguredMonthlyVoidQuota({ quota: 2, actorId: admin._id });
+
+  const concurrentPublish = await Promise.allSettled([
+    publishAnalystPick({
+      analystId: analyst._id,
+      actorId: analyst._id,
+      payload: { fixtureId: 9000009, market: 'BTTS', selection: 'no' },
+    }),
+    publishAnalystPick({
+      analystId: analyst._id,
+      actorId: analyst._id,
+      payload: { fixtureId: 9000009, market: 'BTTS', selection: 'yes' },
+    }),
+  ]);
+  assert.equal(concurrentPublish.filter((row) => row.status === 'fulfilled').length, 1);
+  assert.equal(concurrentPublish.filter((row) => row.status === 'rejected').length, 1);
+  assert.equal(
+    await AnalystPick.countDocuments({ analystId: analyst._id, fixtureId: 9000009, market: 'BTTS' }),
+    1
+  );
+
   const server = startTestServer();
   t.after(
     () =>
@@ -377,9 +490,16 @@ test('professional plan lab suite', async (t) => {
   const analystToken = signUser(analyst);
   const userToken = signUser(user);
   const otherAnalystToken = signUser(otherAnalyst);
+  const normalUserToken = signUser(normalUser);
 
   const unauth = await jsonRequest(server, { method: 'GET', url: `/api/analyst-picks/analyst/${analyst._id}` });
   assert.equal(unauth.status, 401);
+  const unauthPublish = await jsonRequest(server, {
+    method: 'POST',
+    url: '/api/analyst-picks',
+    body: { fixtureId: FIXTURE_ID, market: '1X2', selection: 'home' },
+  });
+  assert.equal(unauthPublish.status, 401);
 
   const lockedHttp = await jsonRequest(server, {
     method: 'GET',
@@ -393,6 +513,17 @@ test('professional plan lab suite', async (t) => {
   assert.equal(leaked.includes('oddsSnapshot'), false);
   assert.equal(leaked.includes('Pick de laboratorio'), false);
 
+  const userLockedHttp = await jsonRequest(server, {
+    method: 'GET',
+    url: `/api/analyst-picks/analyst/${analyst._id}`,
+    token: normalUserToken,
+  });
+  assert.equal(userLockedHttp.status, 200);
+  const normalLeak = JSON.stringify(userLockedHttp.data);
+  assert.equal(normalLeak.includes('"selection"'), false);
+  assert.equal(normalLeak.includes('oddsSnapshot'), false);
+  assert.equal(normalLeak.includes('Pick de laboratorio'), false);
+
   const subscriberHttp = await jsonRequest(server, {
     method: 'GET',
     url: `/api/analyst-picks/${published._id}`,
@@ -400,6 +531,30 @@ test('professional plan lab suite', async (t) => {
   });
   assert.equal(subscriberHttp.status, 200);
   assert.equal(subscriberHttp.data.data.selection, 'home');
+
+  const ownerHttp = await jsonRequest(server, {
+    method: 'GET',
+    url: '/api/analyst-picks/mine',
+    token: analystToken,
+  });
+  assert.equal(ownerHttp.status, 200);
+  assert.equal(ownerHttp.data.data.some((row) => row.selection === 'home'), true);
+
+  const adminHttp = await jsonRequest(server, {
+    method: 'GET',
+    url: `/api/admin/analyst-picks/${analyst._id}`,
+    token: adminToken,
+  });
+  assert.equal(adminHttp.status, 200);
+  assert.equal(adminHttp.data.data.some((row) => row.selection === 'home'), true);
+
+  const userPublish = await jsonRequest(server, {
+    method: 'POST',
+    url: '/api/analyst-picks',
+    token: userToken,
+    body: { fixtureId: 9000008, market: '1X2', selection: 'home' },
+  });
+  assert.equal(userPublish.status, 403);
 
   const mutate = await jsonRequest(server, {
     method: 'PUT',

@@ -9,6 +9,7 @@ const {
   forbidSilentDelete,
 } = require('../utils/analystPickService');
 const { requestPickVoid, getConfiguredMonthlyVoidQuota } = require('../utils/analystPickVoidService');
+const { serializePick } = require('../utils/analystPickSerializer');
 
 const router = express.Router();
 
@@ -55,7 +56,7 @@ router.post('/', authJwt, async (req, res) => {
       payload: req.body || {},
       ip: req.ip,
     });
-    res.status(201).json({ success: true, data: pick });
+    res.status(201).json({ success: true, data: serializePick(pick, true) });
   } catch (err) {
     res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }

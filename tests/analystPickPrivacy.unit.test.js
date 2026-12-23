@@ -6,7 +6,11 @@ const {
   serializePick,
   assertNoPrivateLeak,
 } = require('../utils/analystPickSerializer');
-const { getConfiguredBookmaker } = require('../utils/analystPickOddsService');
+const {
+  getConfiguredBookmaker,
+  findConfiguredBookmaker,
+  assertObservedOddsSnapshot,
+} = require('../utils/analystPickOddsService');
 const { isLabMongoUri, isStripeLiveKey } = require('../utils/labSafety');
 
 const samplePick = {
@@ -79,4 +83,42 @@ test('professional odds do not default to the first bookmaker', () => {
   delete process.env.ANALYST_PICK_REFERENCE_BOOKMAKER;
   assert.equal(getConfiguredBookmaker(), null);
   if (previous != null) process.env.ANALYST_PICK_REFERENCE_BOOKMAKER = previous;
+});
+
+test('configured bookmaker lookup never falls back to bookmakers[0]', () => {
+  const rows = [
+    {
+      bookmakers: [
+        { id: 7, name: 'William Hill', bets: [] },
+        { id: 11, name: '1xBet', bets: [] },
+      ],
+    },
+  ];
+  assert.equal(findConfiguredBookmaker(rows, { id: 11, name: null }).name, '1xBet');
+  assert.equal(findConfiguredBookmaker(rows, { id: 8, name: 'Bet365' }), null);
+  assert.equal(findConfiguredBookmaker(rows, null), null);
+});
+
+test('declared odds snapshots are rejected as unverified', () => {
+  assert.throws(
+    () =>
+      assertObservedOddsSnapshot({
+        value: 1.9,
+        source: 'analyst',
+        bookmakerName: 'Declarada',
+        oddsType: 'declared',
+        capturedAt: new Date(),
+      }),
+    /declaradas/
+  );
+  const observed = assertObservedOddsSnapshot({
+    value: 1.91,
+    source: 'lab-simulated-test',
+    bookmakerId: 11,
+    bookmakerName: 'LabSimulatedBook',
+    oddsType: 'observed',
+    capturedAt: new Date(),
+  });
+  assert.equal(observed.oddsType, 'observed');
+  assert.equal(observed.source, 'lab-simulated-test');
 });

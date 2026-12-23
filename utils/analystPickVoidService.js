@@ -1,5 +1,6 @@
 const AnalystPick = require('../models/AnalystPick');
 const AnalystPickVoidRequest = require('../models/AnalystPickVoidRequest');
+const AnalystPickVoidUsage = require('../models/AnalystPickVoidUsage');
 const SystemSetting = require('../models/SystemSetting');
 const { VOID_QUOTA_SETTING_KEY } = require('./analystPickConstants');
 const { logAnalystAudit } = require('./analystAudit');
@@ -65,6 +66,47 @@ async function countMonthlyVoidUsage(analystId, now = new Date()) {
   });
 }
 
+function monthKey(now = new Date()) {
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
+
+async function ensureMonthlyVoidUsage(analystId, now = new Date()) {
+  const { year, month } = monthKey(now);
+  const used = await countMonthlyVoidUsage(analystId, now);
+  try {
+    await AnalystPickVoidUsage.updateOne(
+      { analystId, year, month },
+      { $setOnInsert: { analystId, year, month, used } },
+      { upsert: true }
+    );
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+  }
+  return AnalystPickVoidUsage.findOne({ analystId, year, month });
+}
+
+async function reserveMonthlyVoidSlot(analystId, quota, now = new Date()) {
+  await ensureMonthlyVoidUsage(analystId, now);
+  const { year, month } = monthKey(now);
+  const reserved = await AnalystPickVoidUsage.findOneAndUpdate(
+    { analystId, year, month, used: { $lt: quota } },
+    { $inc: { used: 1 } },
+    { new: true }
+  );
+  if (!reserved) {
+    throw httpError('Se alcanzó el cupo mensual de anulaciones.', 409, 'void_quota_exceeded');
+  }
+  return reserved;
+}
+
+async function releaseMonthlyVoidSlot(analystId, now = new Date()) {
+  const { year, month } = monthKey(now);
+  await AnalystPickVoidUsage.updateOne(
+    { analystId, year, month, used: { $gt: 0 } },
+    { $inc: { used: -1 } }
+  );
+}
+
 async function requestPickVoid({ pickId, analystId, reason, ip }) {
   const trimmed = String(reason || '').trim();
   if (!trimmed) {
@@ -92,10 +134,7 @@ async function requestPickVoid({ pickId, analystId, reason, ip }) {
     );
   }
 
-  const used = await countMonthlyVoidUsage(analystId);
-  if (used >= quotaInfo.quota) {
-    throw httpError('Se alcanzó el cupo mensual de anulaciones.', 409, 'void_quota_exceeded');
-  }
+  await reserveMonthlyVoidSlot(analystId, quotaInfo.quota);
 
   try {
     const request = await AnalystPickVoidRequest.create({
@@ -121,6 +160,7 @@ async function requestPickVoid({ pickId, analystId, reason, ip }) {
 
     return request.toObject();
   } catch (err) {
+    await releaseMonthlyVoidSlot(analystId);
     if (err?.code === 11000) {
       throw httpError('Ya existe una solicitud de anulación pendiente para este pronóstico.', 409, 'void_already_pending');
     }
@@ -168,6 +208,10 @@ async function reviewVoidRequest({ requestId, reviewerId, decision, reviewNote, 
   request.reviewerId = reviewerId;
   request.reviewNote = String(reviewNote || '').trim();
   await request.save();
+
+  if (decision === 'rejected') {
+    await releaseMonthlyVoidSlot(pick.analystId, request.requestedAt);
+  }
 
   const reloaded = await AnalystPick.findById(pick._id).lean();
   if (
