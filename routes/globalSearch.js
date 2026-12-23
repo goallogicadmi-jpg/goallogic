@@ -61,8 +61,6 @@ function mapFixture(item) {
   const domain = league?.country === 'World' ? 'selection' : 'club';
   const status = fixture.status?.short || '';
 
-  const domain = league?.country === 'World' ? 'selection' : 'club';
-
   return {
     id: fixture.id,
     label: `${home.name} vs ${away.name}`,
