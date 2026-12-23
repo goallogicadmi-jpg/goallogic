@@ -1,3 +1,26 @@
+export const ANALYST_TRANSPARENCY_COPY = {
+  profileStatsNotice:
+    'Las estadísticas actuales de este analista proceden del sistema anterior de registro manual de apuestas. Estos resultados no han sido contrastados automáticamente por GoalLogic.',
+  futureSystemNotice:
+    'GoalLogic está preparando un nuevo historial profesional con pronósticos vinculados a partidos reales y resultados verificables. Esta funcionalidad todavía no está disponible.',
+  historyTitle: 'Historial anterior · Registro manual',
+  historyExplanation:
+    'Este historial corresponde al sistema anterior de registro manual de apuestas. Sus resultados no han sido verificados automáticamente por GoalLogic. Los datos se conservan y no forman parte del futuro historial profesional verificado.',
+  statsLabel: 'Estadísticas del historial manual',
+  subscribeHistoryNote:
+    'El historial disponible actualmente corresponde al registro manual.',
+  lockedHistory:
+    'Suscríbete para consultar el historial completo de este analista. Ese historial corresponde al registro manual actual.',
+  accountBadge: 'Cuenta de analista',
+  accountBadgeSubtitle: 'Identificación de cuenta',
+  accountBadgeHint:
+    'Identifica la cuenta del analista. No certifica el historial de resultados.',
+  accountBadgeHintCompact: 'No certifica resultados.',
+  roleLabel: 'Analista deportivo',
+  rankingHint:
+    'Este ranking utiliza estadísticas del registro manual anterior. No representa todavía un rendimiento profesional verificado.',
+};
+
 export function parseProbabilityPercent(value) {
   if (value == null || value === '') return null;
   const match = String(value).match(/(\d+(?:[.,]\d+)?)/);

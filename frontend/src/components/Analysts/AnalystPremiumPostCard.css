@@ -159,6 +159,13 @@
   color: #f87171;
 }
 
+.analyst-premium-post__stats-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #8b949e;
+}
+
 /* —— Body —— */
 .analyst-premium-post__body {
   padding-bottom: 16px;

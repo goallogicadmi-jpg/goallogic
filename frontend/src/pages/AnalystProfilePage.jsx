@@ -9,7 +9,11 @@ import AnalystHistorySummaryCard from '../components/Analysts/AnalystHistorySumm
 import PremiumTabs from '../components/ui/PremiumTabs';
 import { GoalLogicSectionHeader } from '../components/GoalLogicTitle';
 import { getToken } from '../services/authService';
-import { formatStatRoi, getCountryFlagEmoji } from '../utils/analystDisplayUtils';
+import {
+  ANALYST_TRANSPARENCY_COPY,
+  formatStatRoi,
+  getCountryFlagEmoji,
+} from '../utils/analystDisplayUtils';
 import {
   getAnalystProfile,
   getAnalystHistory,
@@ -237,7 +241,7 @@ export default function AnalystProfilePage() {
               <h1 className="analyst-profile-panel__name">{profile.nombre}</h1>
 
               <div className="analyst-profile-panel__badges-row">
-                <AnalystVerifiedBadge showSubtitle={false} />
+                {profile.verifiedAt ? <AnalystVerifiedBadge showSubtitle={false} /> : null}
                 <span className="analyst-profile-panel__badge">Premium</span>
               </div>
 
@@ -252,7 +256,7 @@ export default function AnalystProfilePage() {
                 </p>
               ) : null}
 
-              <p className="analyst-profile-panel__role">Analista Deportivo Certificado</p>
+              <p className="analyst-profile-panel__role">{ANALYST_TRANSPARENCY_COPY.roleLabel}</p>
 
               {profile.subscriberCount != null ? (
                 <p className="analyst-profile-panel__subscribers">
@@ -285,9 +289,19 @@ export default function AnalystProfilePage() {
                   Suscripción: {formatPriceCents(profile.subscriptionPriceCents)}/mes vía Stripe
                 </p>
               ) : null}
+              <p className="analyst-profile-panel__subscribe-note">
+                {ANALYST_TRANSPARENCY_COPY.subscribeHistoryNote}
+              </p>
             </div>
           ) : null}
         </header>
+
+        <aside className="analyst-profile-panel__notice" role="note">
+          <p>{ANALYST_TRANSPARENCY_COPY.profileStatsNotice}</p>
+          <p className="analyst-profile-panel__notice-future">
+            {ANALYST_TRANSPARENCY_COPY.futureSystemNotice}
+          </p>
+        </aside>
 
         <div className="analyst-profile-panel__tabs">
           <PremiumTabs
@@ -301,7 +315,10 @@ export default function AnalystProfilePage() {
         {activeTab === 'resumen' ? (
           <>
             <div className="analyst-profile-panel__metrics-scroll">
-              <section className="analyst-profile-panel__metrics" aria-label="Métricas del analista">
+              <p className="analyst-profile-panel__stats-label">
+                {ANALYST_TRANSPARENCY_COPY.statsLabel}
+              </p>
+              <section className="analyst-profile-panel__metrics" aria-label="Estadísticas del historial manual">
                 <article className="analyst-profile-panel__metric">
                   <span className="analyst-profile-panel__metric-label">Racha</span>
                   <strong className="analyst-profile-panel__metric-value">{stats.currentStreak ?? 0}</strong>
@@ -338,7 +355,12 @@ export default function AnalystProfilePage() {
             ref={historyRef}
             className="analyst-profile-panel__section"
           >
-            <h2 className="analyst-profile-panel__section-title">Historial resumido</h2>
+            <h2 className="analyst-profile-panel__section-title">
+              {ANALYST_TRANSPARENCY_COPY.historyTitle}
+            </h2>
+            <p className="analyst-profile-panel__section-desc">
+              {ANALYST_TRANSPARENCY_COPY.historyExplanation}
+            </p>
 
             {historySummary.length > 0 ? (
               <div className="analyst-profile-panel__history-grid">
@@ -352,7 +374,7 @@ export default function AnalystProfilePage() {
 
             {historyLocked ? (
               <div className="analyst-profile-panel__locked">
-                <p>Suscríbete para ver el historial completo, rachas detalladas y gráficos avanzados.</p>
+                <p>{ANALYST_TRANSPARENCY_COPY.lockedHistory}</p>
               </div>
             ) : (
               <>

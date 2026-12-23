@@ -243,6 +243,9 @@ const MiCuenta = () => {
                       >
                         Ver mi perfil de analista
                       </button>
+                      <p className="micuenta-analyst-profile-note">
+                        El perfil público muestra estadísticas e historial del registro manual anterior. Esos resultados no han sido contrastados automáticamente por GoalLogic.
+                      </p>
                     </div>
                   )}
                   <div id="planes-usuario">

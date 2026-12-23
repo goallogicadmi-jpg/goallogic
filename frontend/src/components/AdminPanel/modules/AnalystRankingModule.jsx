@@ -8,6 +8,7 @@ import {
   formatPriceCents,
   RANKING_CATEGORIES,
 } from '../../../services/analystAdminService';
+import { ANALYST_TRANSPARENCY_COPY } from '../../../utils/analystDisplayUtils';
 
 function AnalystQuickCard({ analyst, onViewProfile, onViewHistory, onClose }) {
   if (!analyst) return null;
@@ -31,7 +32,7 @@ function AnalystQuickCard({ analyst, onViewProfile, onViewHistory, onClose }) {
           </h3>
           <p>
             <code>{analyst.publicId || '—'}</code>
-            {analyst.verified ? ' · Verificado ✓' : ''}
+            {analyst.verified ? ' · Cuenta de analista' : ''}
           </p>
         </div>
       </div>
@@ -124,7 +125,7 @@ export default function AnalystRankingModule() {
   return (
     <AdminModuleShell
       title="Ranking de Analistas"
-      description="Ranking global de analistas deportivos. Solo datos públicos (nombre, publicId, métricas)."
+      description="Ranking global de analistas deportivos. Las métricas actuales proceden del registro manual anterior. Solo datos públicos (nombre, publicId, métricas)."
       badge="Ranking"
       actions={
         <>
@@ -159,6 +160,9 @@ export default function AnalystRankingModule() {
       <p className="admin-panel-card__hint">
         Categoría activa: <strong>{rankingData?.categoryLabel || '—'}</strong>
         {rankingData?.totalAnalysts != null ? ` · ${rankingData.totalAnalysts} analistas` : ''}
+      </p>
+      <p className="admin-panel-card__hint">
+        {ANALYST_TRANSPARENCY_COPY.rankingHint}
       </p>
 
       <div className="analyst-ranking-layout">
@@ -201,7 +205,7 @@ export default function AnalystRankingModule() {
                         )}
                         <span>
                           {row.nombre}
-                          {row.verified ? ' ✓' : ''}
+                          {row.verified ? ' · Cuenta de analista' : ''}
                         </span>
                       </div>
                     </td>

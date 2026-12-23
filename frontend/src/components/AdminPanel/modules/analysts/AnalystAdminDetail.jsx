@@ -130,7 +130,7 @@ export default function AnalystAdminDetail({ analystId, onBack, isMainAdmin = fa
             <h3>{detail.nombre}</h3>
             <p><code>{detail.publicId}</code> · {detail.pais || '—'}</p>
             <p>
-              {analystStatusLabel(detail.analystStatus)} · {detail.verified ? 'Verificado' : 'Sin verificar'} · ROI {detail.roi}% · Acierto {detail.winRate}% · Racha {detail.currentStreak ?? detail.stats?.currentStreak ?? 0}
+              {analystStatusLabel(detail.analystStatus)} · {detail.verified ? 'Cuenta verificada' : 'Cuenta sin verificar'} · ROI {detail.roi}% · Acierto {detail.winRate}% · Racha {detail.currentStreak ?? detail.stats?.currentStreak ?? 0}
             </p>
             {detail.analystDescription ? <p className="admin-panel-card__hint">{detail.analystDescription}</p> : null}
           </div>

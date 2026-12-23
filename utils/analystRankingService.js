@@ -122,7 +122,7 @@ async function getAnalystRanking(category = 'roi') {
 }
 
 function formatRankingLine(row) {
-  const verified = row.verified ? ' ✓' : '';
+  const verified = row.verified ? ' · Cuenta de analista' : '';
   return `${row.position}. ${row.nombre}${verified} — ROI ${row.roi}% · Acierto ${row.winRate}% · Racha ${row.currentStreak} · Suscriptores ${row.subscribers}`;
 }
 
@@ -136,13 +136,14 @@ function buildCommunityRankingPostText(topRows, categoryLabel) {
   const lines = topRows.map(formatRankingLine);
 
   return [
-    '🏆 RANKING OFICIAL GOAL_LOGIC',
+    '🏆 RANKING GOAL_LOGIC',
     `Top 10 Analistas Deportivos — ${categoryLabel}`,
     `Actualizado: ${dateStr}`,
+    'Cifras basadas en el registro manual actual. No son un historial verificado automáticamente.',
     '',
     ...lines,
     '',
-    '— Publicado por GOAL_LOGIC · Analistas Deportivos Certificados',
+    '— Publicado por GOAL_LOGIC · Cuentas de analista',
   ].join('\n');
 }
 

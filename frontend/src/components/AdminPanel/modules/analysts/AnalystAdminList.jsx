@@ -50,7 +50,7 @@ export default function AnalystAdminList({
             <th>publicId</th>
             <th>Email</th>
             <th>Estado</th>
-            <th>Verificado</th>
+            <th>Cuenta verificada</th>
             <th>Suscriptores</th>
             <th>Precio</th>
             <th>Stripe Price ID</th>

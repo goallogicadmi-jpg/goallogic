@@ -3,6 +3,7 @@ import { UserAvatar } from '../UserAvatar';
 import AnalystVerifiedBadge from './AnalystVerifiedBadge';
 import AnalystSubscribeButton from './AnalystSubscribeButton';
 import {
+  ANALYST_TRANSPARENCY_COPY,
   parseProbabilityPercent,
   getPredictionStatus,
   formatStatRoi,
@@ -83,6 +84,9 @@ export default function AnalystPremiumPostCard({
               </strong>
             </div>
           </div>
+          <p className="analyst-premium-post__stats-note">
+            {ANALYST_TRANSPARENCY_COPY.statsLabel}
+          </p>
         </header>
       ) : null}
 

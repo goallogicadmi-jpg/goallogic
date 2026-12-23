@@ -48,7 +48,7 @@ function getItemMeta(categoryId, item) {
     case 'posts':
       return item.type || null;
     case 'analysts':
-      return item.country || 'Analista certificado';
+      return item.country || 'Analista deportivo';
     default:
       return null;
   }

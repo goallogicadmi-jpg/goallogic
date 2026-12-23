@@ -388,6 +388,14 @@
   transform: translateY(-1px);
 }
 
+.micuenta-analyst-profile-note {
+  margin: 10px 0 0;
+  max-width: 42rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8b949e;
+}
+
 .micuenta-suscriptores-section__title {
   margin: 0 0 8px;
   font-size: 1.05rem;

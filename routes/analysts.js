@@ -94,7 +94,7 @@ function mapAnalystPublic(user, stats, subscriberCount) {
     apellido: user.apellido || '',
     pais: user.pais || null,
     foto_perfil_url: user.foto_perfil_url || null,
-    verified: true,
+    verified: Boolean(user.analystVerifiedAt),
     verifiedAt: user.analystVerifiedAt || null,
     subscriptionPriceCents: user.analystSubscriptionPriceCents ?? null,
     hasStripePrice: Boolean(user.analystStripePriceId),
